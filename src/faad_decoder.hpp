@@ -89,6 +89,7 @@ class FaadDecoder
         audio_statistics_t get_audio_statistics(void) const;
 
     private:
+        bool write_latm_frame(const std::vector<uint8_t>& au);
         int get_aac_channel_configuration();
         size_t m_data_len;
 

@@ -32,7 +32,7 @@ etisnoop [options] [(-i|-I) filename]
    -I      the file contains FIC
    -v      increase verbosity (can be given more than once)
    -d N    decode subchannel N into stream-N.dab file
-           if DAB+: decode audio to stream-N.wav file and extract PAD to stream-N.dab
+           if DAB+: save LOAS AAC audio as stream-N.aac and extract PAD to stream-N.dab
            (superframes with RS coding)
    -s <filename.yaml>
            statistics mode: decode all subchannels and measure audio level, write statistics to file

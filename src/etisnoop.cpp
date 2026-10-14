@@ -90,7 +90,7 @@ void usage(void)
             "   -v      increase verbosity (can be given more than once)\n"
             "   -d N    write subchannel N into stream-N.dab\n"
             "           (superframes with RS coding)\n"
-            "           if the suchannel contains DAB+ audio will be decoded to stream-N.wav\n"
+            "           if the subchannel contains DAB+ audio, save LOAS AAC as stream-N.aac\n"
             "   -s <filename.yaml>\n"
             "           statistics mode: decode all subchannels and measure audio level, write statistics to file\n"
             "   -n N    stop analysing after N ETI frames\n"

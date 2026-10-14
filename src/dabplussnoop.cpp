@@ -231,26 +231,31 @@ bool DabPlusSnoop::decode()
         }
 #endif
 
-        return extract_au(au_start);
+        return extract_au(b, au_start);
     }
     else {
         return false;
     }
 }
 
-bool DabPlusSnoop::extract_au(vector<int> au_start)
+bool DabPlusSnoop::extract_au(const vector<uint8_t>& superframe,
+    vector<int> au_start)
 {
-    vector<vector<uint8_t> > aus(au_start.size());
-
     // The last entry of au_start must the end of valid
     // AU data. We stop at m_subchannel_index * 110 because
     // what comes after is RS parity
     au_start.push_back(m_subchannel_index * 110);
 
-    bool all_crc_ok = true;
+    vector<vector<uint8_t> > valid_aus;
 
-    for (size_t au = 0; au < aus.size(); au++)
+    for (size_t au = 0; au + 1 < au_start.size(); au++)
     {
+        if (au_start[au] < 0 || au_start[au+1] <= au_start[au] ||
+                au_start[au+1] > static_cast<int>(superframe.size())) {
+            m_data.clear();
+            return false;
+        }
+
 #if DPS_DEBUG
         printf(DPS_PREFIX DPS_INDENT
                 "Copy au %zu of size %d\n",
@@ -258,21 +263,21 @@ bool DabPlusSnoop::extract_au(vector<int> au_start)
                 au_start[au+1] - au_start[au]-2 );
 #endif
 
-        aus[au].resize(au_start[au+1] - au_start[au]-2);
+        vector<uint8_t> au_data(au_start[au+1] - au_start[au]-2);
         std::copy(
-                m_data.begin() + au_start[au],
-                m_data.begin() + au_start[au+1]-2,
-                aus[au].begin() );
+                superframe.begin() + au_start[au],
+                superframe.begin() + au_start[au+1]-2,
+            au_data.begin() );
 
         /* Check CRC */
-        uint16_t au_crc = m_data[au_start[au+1]-2] << 8 | \
-                          m_data[au_start[au+1]-1];
+        uint16_t au_crc = superframe[au_start[au+1]-2] << 8 | \
+                  superframe[au_start[au+1]-1];
 
         uint16_t calc_crc = 0xFFFF;
-        for (vector<uint8_t>::iterator au_data = aus[au].begin();
-                au_data != aus[au].end();
-                ++au_data) {
-            calc_crc = update_crc_ccitt(calc_crc, *au_data);
+        for (vector<uint8_t>::const_iterator byte = au_data.begin();
+                byte != au_data.end();
+                ++byte) {
+            calc_crc = update_crc_ccitt(calc_crc, *byte);
         }
         calc_crc =~ calc_crc;
 
@@ -281,25 +286,25 @@ bool DabPlusSnoop::extract_au(vector<int> au_start)
                     "Erroneous CRC for au %zu: 0x%04x vs 0x%04x\n",
                     au, calc_crc, au_crc);
 
-            all_crc_ok = false;
+            continue;
         }
+
+        valid_aus.push_back(std::move(au_data));
     }
 
-    if (all_crc_ok) {
-        return analyse_au(aus);
+    if (!valid_aus.empty()) {
+        return analyse_au(valid_aus);
     }
-    else {
-        //discard faulty superframe (to be improved to correct/conceal)
-        m_data.clear();
-        return false;
-    }
+
+    m_data.clear();
+    return false;
 }
 
 bool DabPlusSnoop::analyse_au(vector<vector<uint8_t> >& aus)
 {
     stringstream ss_filename;
 
-    if (m_write_to_wav_file) {
+    if (m_write_aac_file) {
         ss_filename << "stream-" << subchid;
     }
 
