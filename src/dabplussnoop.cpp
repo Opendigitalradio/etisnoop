@@ -324,6 +324,7 @@ StreamSnoop::StreamSnoop(StreamSnoop&& other)
     other.m_raw_data_stream_fd = nullptr;
     m_dump_to_file = other.m_dump_to_file;
     other.m_dump_to_file = false;
+    m_mot_extractor = move(other.m_mot_extractor);
 }
 
 StreamSnoop::~StreamSnoop()
@@ -344,7 +345,7 @@ void StreamSnoop::push(uint8_t* streamdata, size_t streamsize)
         stringstream dump_filename;
         dump_filename << "stream-" << m_subchid << ".dab";
 
-        m_raw_data_stream_fd = fopen(dump_filename.str().c_str(), "w");
+        m_raw_data_stream_fd = fopen(dump_filename.str().c_str(), "wb");
 
         if (m_raw_data_stream_fd == nullptr) {
             perror("File open failed");
@@ -355,7 +356,19 @@ void StreamSnoop::push(uint8_t* streamdata, size_t streamsize)
         fwrite(streamdata, streamsize, 1, m_raw_data_stream_fd);
     }
 
-    dps.push(streamdata, streamsize);
+    if (m_mot_extractor) {
+        m_mot_extractor->push(streamdata, streamsize);
+    }
+    else {
+        dps.push(streamdata, streamsize);
+    }
+}
+
+void StreamSnoop::enable_mot_extraction()
+{
+    if (!m_mot_extractor) {
+        m_mot_extractor.reset(new MotExtractor(m_subchid));
+    }
 }
 
 audio_statistics_t StreamSnoop::get_audio_statistics(void) const

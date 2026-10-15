@@ -67,6 +67,7 @@ const struct option longopts[] = {
     {"ignore-error",       no_argument,        0, 'e'},
     {"input",              required_argument,  0, 'i'},
     {"input-fic",          required_argument,  0, 'I'},
+    {"extract-mot",        required_argument,  0, 'M'},
     {"num-frames",         required_argument,  0, 'n'},
     {"statistics",         required_argument,  0, 's'},
     {"verbose",            no_argument,        0, 'v'},
@@ -91,6 +92,9 @@ void usage(void)
             "   -d N    write subchannel N into stream-N.dab\n"
             "           (superframes with RS coding)\n"
             "           if the subchannel contains DAB+ audio, save LOAS AAC as stream-N.aac\n"
+            "   -M N    dump subchannel N and extract MOT packet address 1 into stream-N-mot/\n"
+            "           decode SPI objects to XML; retain .spi originals and assets\n"
+            "           (uncompressed MOT directory/body groups)\n"
             "   -s <filename.yaml>\n"
             "           statistics mode: decode all subchannels and measure audio level, write statistics to file\n"
             "   -n N    stop analysing after N ETI frames\n"
@@ -128,7 +132,7 @@ int main(int argc, char *argv[])
     eti_analyse_config_t config;
 
     while(ch != -1) {
-        ch = getopt_long(argc, argv, "d:efF:hi:I:n:rRs:vw", longopts, &index);
+        ch = getopt_long(argc, argv, "d:efF:hi:I:M:n:rRs:vw", longopts, &index);
         switch (ch) {
             case 'd':
                 {
@@ -136,6 +140,17 @@ int main(int argc, char *argv[])
                 config.streams_to_decode.emplace(std::piecewise_construct,
                         std::make_tuple(subchid),
                         std::make_tuple(subchid, true)); // dump to file
+                }
+                break;
+            case 'M':
+                {
+                int subchid = atoi(optarg);
+                auto inserted = config.streams_to_decode.emplace(std::piecewise_construct,
+                        std::make_tuple(subchid),
+                        std::make_tuple(subchid, true, true));
+                if (!inserted.second) {
+                    inserted.first->second.enable_mot_extraction();
+                }
                 }
                 break;
             case 'e':

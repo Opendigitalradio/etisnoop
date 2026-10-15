@@ -34,6 +34,9 @@ etisnoop [options] [(-i|-I) filename]
    -d N    decode subchannel N into stream-N.dab file
            if DAB+: save LOAS AAC audio as stream-N.aac and extract PAD to stream-N.dab
            (superframes with RS coding)
+   -M N    dump subchannel N and extract MOT packet address 1 into stream-N-mot/
+       decode SPI objects to XML; retain .spi originals and assets
+       (uncompressed MOT directory/body groups)
    -s <filename.yaml>
            statistics mode: decode all subchannels and measure audio level, write statistics to file
    -n N    stop analysing after N ETI frames

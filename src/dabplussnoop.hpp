@@ -76,7 +76,9 @@ he_aac_super_frame(subchannel_index)
 #include <string>
 #include <sstream>
 #include <vector>
+#include <memory>
 #include "faad_decoder.hpp"
+#include "motextractor.hpp"
 
 #pragma once
 
@@ -124,11 +126,12 @@ class DabPlusSnoop {
 // and calling DabPlusSnoop's decode routine if it's a DAB+ subchannel
 class StreamSnoop {
     public:
-        StreamSnoop(int subchid, bool dump_to_file) :
+        StreamSnoop(int subchid, bool dump_to_file, bool extract_mot = false) :
             dps(),
             m_subchid(subchid),
             m_raw_data_stream_fd(nullptr),
-            m_dump_to_file(dump_to_file) {
+            m_dump_to_file(dump_to_file),
+            m_mot_extractor(extract_mot ? new MotExtractor(subchid) : nullptr) {
                 dps.subchid = subchid;
                 dps.enable_aac_file_output(dump_to_file);
             }
@@ -145,6 +148,8 @@ class StreamSnoop {
 
         void push(uint8_t* streamdata, size_t streamsize);
 
+        void enable_mot_extraction();
+
         audio_statistics_t get_audio_statistics(void) const;
 
         int stream_index = -1;
@@ -154,5 +159,6 @@ class StreamSnoop {
         int m_subchid = -1;
         FILE* m_raw_data_stream_fd;
         bool m_dump_to_file;
+        std::unique_ptr<MotExtractor> m_mot_extractor;
 };
 
