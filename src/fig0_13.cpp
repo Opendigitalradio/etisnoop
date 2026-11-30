@@ -167,6 +167,10 @@ fig_result_t fig0_13(fig0_common_t& fig0, const display_settings_t &disp)
             }
             ua_data += "]";
             r.msgs.emplace_back(2, move(ua_data));
+            k += effective_uadata_len;
+        }
+        else {
+            k += user_app_len;
         }
 
 
