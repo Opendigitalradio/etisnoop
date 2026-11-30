@@ -124,16 +124,21 @@ class DabPlusSnoop {
 
 // StreamSnoop is responsible for saving msc data into files,
 // and calling DabPlusSnoop's decode routine if it's a DAB+ subchannel
+enum class stream_dump_format_t { dab, tdc };
+
 class StreamSnoop {
     public:
-        StreamSnoop(int subchid, bool dump_to_file, bool extract_mot = false) :
+        StreamSnoop(int subchid, bool dump_to_file, bool extract_mot = false,
+                stream_dump_format_t dump_format = stream_dump_format_t::dab) :
             dps(),
             m_subchid(subchid),
             m_raw_data_stream_fd(nullptr),
             m_dump_to_file(dump_to_file),
+            m_dump_format(dump_format),
             m_mot_extractor(extract_mot ? new MotExtractor(subchid) : nullptr) {
                 dps.subchid = subchid;
-                dps.enable_aac_file_output(dump_to_file);
+                dps.enable_aac_file_output(
+                        dump_to_file and dump_format == stream_dump_format_t::dab);
             }
         ~StreamSnoop();
         StreamSnoop(StreamSnoop&& other);
@@ -149,6 +154,7 @@ class StreamSnoop {
         void push(uint8_t* streamdata, size_t streamsize);
 
         void enable_mot_extraction();
+        void set_dump_format(stream_dump_format_t dump_format);
 
         audio_statistics_t get_audio_statistics(void) const;
 
@@ -159,6 +165,7 @@ class StreamSnoop {
         int m_subchid = -1;
         FILE* m_raw_data_stream_fd;
         bool m_dump_to_file;
+        stream_dump_format_t m_dump_format;
         std::unique_ptr<MotExtractor> m_mot_extractor;
 };
 

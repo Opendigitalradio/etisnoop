@@ -34,6 +34,8 @@ etisnoop [options] [(-i|-I) filename]
    -d N    write subchannel N into stream-N.dab
            (superframes with RS coding)
            if the subchannel contains DAB+ audio, save LOAS AAC as stream-N.aac
+   -t N    save raw subchannel N bytes to stream-N.tdc
+           (no application-level decoding)
    -M N    dump subchannel N and extract MOT packet address 1 into stream-N-mot/
            decode SPI objects to XML; retain .spi originals and assets
            (uncompressed MOT directory/body groups)

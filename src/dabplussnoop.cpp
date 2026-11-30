@@ -324,6 +324,7 @@ StreamSnoop::StreamSnoop(StreamSnoop&& other)
     other.m_raw_data_stream_fd = nullptr;
     m_dump_to_file = other.m_dump_to_file;
     other.m_dump_to_file = false;
+    m_dump_format = other.m_dump_format;
     m_mot_extractor = move(other.m_mot_extractor);
 }
 
@@ -343,7 +344,8 @@ void StreamSnoop::push(uint8_t* streamdata, size_t streamsize)
     // First dump to subchannel file (superframe+parity word)
     if (m_dump_to_file and m_raw_data_stream_fd == nullptr) {
         stringstream dump_filename;
-        dump_filename << "stream-" << m_subchid << ".dab";
+        dump_filename << "stream-" << m_subchid
+            << (m_dump_format == stream_dump_format_t::tdc ? ".tdc" : ".dab");
 
         m_raw_data_stream_fd = fopen(dump_filename.str().c_str(), "wb");
 
@@ -359,9 +361,16 @@ void StreamSnoop::push(uint8_t* streamdata, size_t streamsize)
     if (m_mot_extractor) {
         m_mot_extractor->push(streamdata, streamsize);
     }
-    else {
+    else if (m_dump_format == stream_dump_format_t::dab) {
         dps.push(streamdata, streamsize);
     }
+}
+
+void StreamSnoop::set_dump_format(stream_dump_format_t dump_format)
+{
+    m_dump_format = dump_format;
+    dps.enable_aac_file_output(
+            m_dump_to_file and dump_format == stream_dump_format_t::dab);
 }
 
 void StreamSnoop::enable_mot_extraction()

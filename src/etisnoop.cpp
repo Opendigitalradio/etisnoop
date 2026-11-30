@@ -62,6 +62,7 @@ static void handle_signal(int)
 const struct option longopts[] = {
     {"analyse-figs",       no_argument,        0, 'f'},
     {"decode-stream",      required_argument,  0, 'd'},
+    {"dump-tdc",           required_argument,  0, 't'},
     {"filter-fig",         required_argument,  0, 'F'},
     {"help",               no_argument,        0, 'h'},
     {"ignore-error",       no_argument,        0, 'e'},
@@ -92,6 +93,8 @@ void usage(void)
             "   -d N    write subchannel N into stream-N.dab\n"
             "           (superframes with RS coding)\n"
             "           if the subchannel contains DAB+ audio, save LOAS AAC as stream-N.aac\n"
+            "   -t N    save raw subchannel N bytes to stream-N.tdc\n"
+            "           (no application-level decoding)\n"
             "   -M N    dump subchannel N and extract MOT packet address 1 into stream-N-mot/\n"
             "           decode SPI objects to XML; retain .spi originals and assets\n"
             "           (uncompressed MOT directory/body groups)\n"
@@ -134,7 +137,7 @@ int main(int argc, char *argv[])
     eti_analyse_config_t config;
 
     while(ch != -1) {
-        ch = getopt_long(argc, argv, "d:efF:hi:I:M:n:rRs:vw", longopts, &index);
+        ch = getopt_long(argc, argv, "d:efF:hi:I:M:n:rRs:t:vw", longopts, &index);
         switch (ch) {
             case 'd':
                 {
@@ -142,6 +145,19 @@ int main(int argc, char *argv[])
                 config.streams_to_decode.emplace(std::piecewise_construct,
                         std::make_tuple(subchid),
                         std::make_tuple(subchid, true)); // dump to file
+                }
+                break;
+            case 't':
+                {
+                int subchid = atoi(optarg);
+                auto inserted = config.streams_to_decode.emplace(
+                        std::piecewise_construct,
+                        std::make_tuple(subchid),
+                        std::make_tuple(subchid, true, false,
+                            stream_dump_format_t::tdc));
+                if (!inserted.second) {
+                    inserted.first->second.set_dump_format(stream_dump_format_t::tdc);
+                }
                 }
                 break;
             case 'M':
