@@ -175,7 +175,7 @@ void display_settings_t::printvalue(const std::string& header,
 void display_settings_t::printinfo(const string &header,
         int min_verb)
 {
-    if (verbosity >= min_verb) {
+    if (_print and verbosity >= min_verb) {
         for (int i = 0; i < _indent; i++) {
             printf(" ");
         }
@@ -185,6 +185,10 @@ void display_settings_t::printinfo(const string &header,
 
 void display_settings_t::printsequencestart()
 {
+    if (not _print) {
+        return;
+    }
+
     for (int i = 0; i < _indent; i++) {
         printf(" ");
     }

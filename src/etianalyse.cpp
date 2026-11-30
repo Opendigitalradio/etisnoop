@@ -71,6 +71,10 @@ string replace_first(const string& source, const string& from, const string& to)
 
 static void print_fig_result(const fig_result_t& fig_result, const display_settings_t& disp)
 {
+    if (not disp.should_print()) {
+        return;
+    }
+
     for (const auto& msg : fig_result.msgs) {
         std::string s;
         for (int i = 0; i < msg.level; i++) {
@@ -146,7 +150,8 @@ void ETI_Analyser::eti_analyse()
     }
 
     while (running) {
-        display_settings_t disp(true, 0);
+        const bool filter_figs = not config.figs_to_display.empty();
+        display_settings_t disp(not filter_figs, 0);
 
         int ret = get_eti_frame(config.etifd, stream_type, p);
         if (ret == -1) {
@@ -162,9 +167,11 @@ void ETI_Analyser::eti_analyse()
         uint32_t frame_h = (frame_sec / 3600);
         uint32_t frame_m = (frame_sec - (frame_h * 3600)) / 60;
         uint32_t frame_s = (frame_sec - (frame_h * 3600) - (frame_m * 60));
-        printf("---\n");
-        printf("Frame: %d\n", frame_nb);
-        printf("Time: %02d:%02d:%02d.%03d\n", frame_h, frame_m, frame_s, frame_ms);
+        if (not filter_figs) {
+            printf("---\n");
+            printf("Frame: %d\n", frame_nb);
+            printf("Time: %02d:%02d:%02d.%03d\n", frame_h, frame_m, frame_s, frame_ms);
+        }
         frame_ms += 24; // + 24 ms
         if (frame_ms >= 1000) {
             frame_ms -= 1000;
@@ -475,7 +482,8 @@ void ETI_Analyser::eti_analyse()
 
                         figlen = fig[0] & 0x1F;
 
-                        decodeFIG(config, figs, fig+1, figlen, figtype, d, crccorrect);
+                        decodeFIG(config, figs, fig+1, figlen, figtype, d, crccorrect,
+                                frame_nb - 1, fib_ix);
                         fig += figlen + 1;
                         figcount += figlen + 1;
                         if (figcount >= 29) break;
@@ -671,10 +679,9 @@ void ETI_Analyser::fic_analyse()
         }
     }
 
-    display_settings_t disp(true, 0);
-
     bool running = true;
     int i = 0;
+    size_t fib_number = 0;
     while (running) {
         FIGalyser figs;
         uint8_t fib[32];
@@ -682,9 +689,13 @@ void ETI_Analyser::fic_analyse()
             break;
         }
 
-        printf("---\n");
-        disp.printvalue("LIDATA");
-        auto disp_fic = disp.indent();
+        const bool filter_figs = not config.figs_to_display.empty();
+        if (not filter_figs) {
+            printf("---\n");
+        }
+        display_settings_t fib_disp(not filter_figs, 0);
+        fib_disp.printvalue("LIDATA");
+        auto disp_fic = fib_disp.indent();
         disp_fic.printvalue("FIC");
         auto disp_fib = disp_fic.indent();
         disp_fib.printsequencestart();
@@ -718,7 +729,8 @@ void ETI_Analyser::fic_analyse()
                 if (figtype != 7) {
                     figlen = fig[0] & 0x1F;
 
-                    decodeFIG(config, figs, fig+1, figlen, figtype, disp_fib, crccorrect);
+                    decodeFIG(config, figs, fig+1, figlen, figtype, disp_fib, crccorrect,
+                            fib_number / 3, fib_number % 3);
                     fig += figlen + 1;
                     figcount += figlen + 1;
                     if (figcount >= 29)
@@ -737,6 +749,7 @@ void ETI_Analyser::fic_analyse()
         }
 
         i = (i+1) % 3;
+        fib_number++;
     }
 }
 
@@ -747,17 +760,31 @@ void ETI_Analyser::decodeFIG(
         uint8_t figlen,
         uint16_t figtype,
         display_settings_t disp,
-        bool fibcrccorrect)
+        bool fibcrccorrect,
+        size_t frame_number,
+        int fib_index)
 {
+    const bool filter_figs = not config.figs_to_display.empty();
+    auto fig_display = [&](int type, int extension) {
+        if (not config.is_fig_to_be_printed(type, extension)) {
+            return display_settings_t(false, 0);
+        }
+        if (filter_figs) {
+            printf("---\nFrame: %zu\nFIB: %d\nFIGs:\n",
+                    frame_number, fib_index);
+            return display_settings_t(true, 1);
+        }
+        return disp.indent();
+    };
+
     switch (figtype) {
         case 0:
             {
                 fig0_common_t fig0(f, figlen, ensemble, wm_decoder);
                 fig0.fibcrccorrect = fibcrccorrect;
 
-                auto d = disp.indent();
+                auto d = fig_display(figtype, fig0.ext());
                 d.printsequencestart();
-                d.set_print(config.is_fig_to_be_printed(figtype, fig0.ext()));
 
                 d.printvalue("FIG", "", strprintf("0/%d", fig0.ext()));
                 d.printbuf("Data", f, figlen);
@@ -785,9 +812,8 @@ void ETI_Analyser::decodeFIG(
                 fig1_common_t fig1(ensemble, f, figlen);
                 fig1.fibcrccorrect = fibcrccorrect;
 
-                auto d = disp.indent();
+                auto d = fig_display(figtype, fig1.ext());
                 d.printsequencestart();
-                d.set_print(config.is_fig_to_be_printed(figtype, fig1.ext()));
 
                 d.printvalue("FIG", "", strprintf("1/%d", fig1.ext()));
                 d.printbuf("Data", f, figlen);
@@ -810,9 +836,8 @@ void ETI_Analyser::decodeFIG(
             {// EXTENDED LABELS
                 fig2_common_t fig2(ensemble, f, figlen);
 
-                auto d = disp.indent();
+                auto d = fig_display(figtype, fig2.ext());
                 d.printsequencestart();
-                d.set_print(config.is_fig_to_be_printed(figtype, fig2.ext()));
                 auto fig_result = fig2_select(fig2, d);
 
                 d.printvalue("FIG", "", strprintf("2/%d", fig2.ext()));
@@ -824,7 +849,7 @@ void ETI_Analyser::decodeFIG(
                 figs.push_back(figtype, fig2.ext(), figlen);
 
                 d.printvalue("Decoding");
-                print_fig_result(fig_result, disp.indent());
+                print_fig_result(fig_result, d.indent());
                 rate_announce_fig(figtype, fig2.ext(), fig_result.complete, figlen);
             }
             break;
@@ -837,9 +862,8 @@ void ETI_Analyser::decodeFIG(
                 uint8_t tcid = (f[0] & 0x38) >> 5;
                 ext = f[0] & 0x07;
 
-                auto d = disp.indent();
+                auto d = fig_display(figtype, ext);
                 d.printsequencestart();
-                d.set_print(config.is_fig_to_be_printed(figtype, ext));
 
                 d.printvalue("FIG", "", strprintf("5/%d", ext));
 

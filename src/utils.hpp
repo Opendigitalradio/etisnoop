@@ -46,6 +46,7 @@ struct display_settings_t {
     }
 
     int get_indent() const { return _indent; }
+    bool should_print() const { return _print; }
 
     void set_print(bool p) { _print = p; }
 

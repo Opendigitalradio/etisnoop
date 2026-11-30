@@ -81,7 +81,9 @@ class ETI_Analyser {
                 uint8_t figlen,
                 uint16_t figtype,
                 display_settings_t disp,
-                bool fibcrccorrect);
+                bool fibcrccorrect,
+                size_t frame_number,
+                int fib_index);
 
         eti_analyse_config_t &config;
 

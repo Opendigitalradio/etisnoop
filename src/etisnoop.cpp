@@ -104,7 +104,9 @@ void usage(void)
             "   -w      decode CRC-DABMUX and ODR-DabMux watermark.\n"
             "   -e      decode frames with SYNC error and decode FIGs with invalid CRC\n"
             "   -F <type>/<ext>\n"
-            "           add FIG type/ext to list of FIGs to display.\n"
+            "           display only FIGs matching type/ext, with frame and FIB context.\n"
+            "           repeat -F to display multiple FIGs, e.g. -F 0/5 -F 0/1.\n"
+            "           ETI frames are still processed; unrelated frame and MSC details are hidden.\n"
             "           if the option is not given, all FIGs are displayed.\n"
             "\n",
 #if defined(GITVERSION)

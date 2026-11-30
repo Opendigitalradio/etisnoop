@@ -46,7 +46,9 @@ etisnoop [options] [(-i|-I) filename]
    -w      decode CRC-DABMUX and ODR-DabMux watermark.
    -e      decode frames with SYNC error and decode FIGs with invalid CRC
    -F <type>/<ext>
-           add FIG type/ext to list of FIGs to display.
+           display only FIGs matching type/ext, with frame and FIB context.
+           repeat -F to display multiple FIGs, e.g. -F 0/5 -F 0/1.
+           ETI frames are still processed; unrelated frame and MSC details are hidden.
            if the option is not given, all FIGs are displayed.
 ```
 
