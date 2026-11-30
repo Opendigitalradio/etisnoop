@@ -63,7 +63,7 @@ std::string get_fig_0_13_userapp(int user_app_type)
         case 0x004: return "TPEG";
         case 0x005: return "DGPS";
         case 0x006: return "TMC";
-        case 0x007: return "EPG";
+        case 0x007: return "SPI";
         case 0x008: return "DAB Java";
         case 0x44a: return "Journaline";
         default: return "Reserved for future applications";
