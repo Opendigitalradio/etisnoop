@@ -152,8 +152,14 @@ fig_result_t fig1_select(fig1_common_t& fig1, const display_settings_t &disp)
 
                 r.msgs.push_back(strprintf("Service ID=0x%04X", sid));
                 // TODO put label into ensembledatabase
-                r.msgs.push_back(strprintf("Label bytes=\"%s\"", string(label.begin(), label.end()).c_str()));
+                ensemble_database::label_t data_label;
+                data_label.label_bytes = label;
+                data_label.shortlabel_flag = flag;
+                data_label.charset = charset_to_charset(charset);
+
+                r.msgs.push_back(strprintf("Label=\"%s\"", data_label.label().c_str()));
                 r.msgs.push_back(strprintf("Short label mask=0x%04X", flag));
+                r.msgs.push_back(strprintf("Short label=\"%s\"", data_label.shortlabel().c_str()));
                 r.complete = true; // TODO wrong
             }
             break;
