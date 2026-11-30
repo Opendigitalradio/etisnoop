@@ -113,13 +113,6 @@ fig_result_t fig0_2(fig0_common_t& fig0, const display_settings_t &disp)
             scty    =  scomp[0] & 0x3F;
             subchid = (scomp[1] & 0xFC) >> 2;
 
-            /* useless, kept as reference
-               if (timd == 3) {
-               uint16_t scid;
-               scid = scty*64 + subchid;
-               }
-               */
-
             if (ps == 0) {
                 r.msgs.emplace_back(3, "primary=true");
             }
@@ -169,8 +162,9 @@ fig_result_t fig0_2(fig0_common_t& fig0, const display_settings_t &disp)
             }
             else if (timd == 3) {
                 // MSC Packet mode
+                const uint16_t scid = (static_cast<uint16_t>(scty) << 6) | subchid;
                 r.msgs.emplace_back(3, "Mode=MSC Packet");
-                r.msgs.emplace_back(3, strprintf("SubChannel ID=0x%02X", subchid));
+                r.msgs.emplace_back(3, strprintf("SCId=0x%X", static_cast<unsigned>(scid)));
                 r.msgs.emplace_back(3, strprintf("CA=%d", ca));
             }
 
