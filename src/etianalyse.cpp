@@ -44,6 +44,74 @@ using namespace std;
 // Signal handler flag
 std::atomic<bool> quit(false);
 
+static string yaml_quote(const string& value)
+{
+    static const char hex[] = "0123456789ABCDEF";
+    string quoted;
+    quoted.reserve(value.size() + 2);
+    quoted += '"';
+
+    for (size_t i = 0; i < value.size(); ++i) {
+        const auto c = static_cast<unsigned char>(value[i]);
+        switch (c) {
+            case '"': quoted += "\\\""; break;
+            case '\\': quoted += "\\\\"; break;
+            case '\0': quoted += "\\0"; break;
+            case '\a': quoted += "\\a"; break;
+            case '\b': quoted += "\\b"; break;
+            case '\t': quoted += "\\t"; break;
+            case '\n': quoted += "\\n"; break;
+            case '\v': quoted += "\\v"; break;
+            case '\f': quoted += "\\f"; break;
+            case '\r': quoted += "\\r"; break;
+            case 0x1b: quoted += "\\e"; break;
+            case 0xc2:
+                if (i + 1 < value.size()) {
+                    const auto next = static_cast<unsigned char>(value[i + 1]);
+                    if (next >= 0x80 && next <= 0x9f) {
+                        if (next == 0x85) {
+                            quoted += "\\N";
+                        }
+                        else {
+                            quoted += "\\x";
+                            quoted += hex[next >> 4];
+                            quoted += hex[next & 0x0f];
+                        }
+                        ++i;
+                        break;
+                    }
+                }
+                quoted += static_cast<char>(c);
+                break;
+            case 0xe2:
+                if (i + 2 < value.size() &&
+                        static_cast<unsigned char>(value[i + 1]) == 0x80 &&
+                        (static_cast<unsigned char>(value[i + 2]) == 0xa8 ||
+                         static_cast<unsigned char>(value[i + 2]) == 0xa9)) {
+                    quoted += static_cast<unsigned char>(value[i + 2]) == 0xa8 ?
+                        "\\L" : "\\P";
+                    i += 2;
+                    break;
+                }
+                quoted += static_cast<char>(c);
+                break;
+            default:
+                if (c < 0x20 || c == 0x7f) {
+                    quoted += "\\x";
+                    quoted += hex[c >> 4];
+                    quoted += hex[c & 0x0f];
+                }
+                else {
+                    quoted += static_cast<char>(c);
+                }
+                break;
+        }
+    }
+
+    quoted += '"';
+    return quoted;
+}
+
 bool
 eti_analyse_config_t::is_fig_to_be_printed(int type, int extension) const
 {
@@ -595,8 +663,8 @@ void ETI_Analyser::write_statistics()
     fprintf(stat_fd, "---\n");
     fprintf(stat_fd, "ensemble:\n");
     fprintf(stat_fd, "    id: 0x%x\n", ensemble.EId);
-    fprintf(stat_fd, "    label: %s\n", ensemble.label.label().c_str());
-    fprintf(stat_fd, "    shortlabel: %s\n", ensemble.label.shortlabel().c_str());
+    fprintf(stat_fd, "    label: %s\n", yaml_quote(ensemble.label.label()).c_str());
+    fprintf(stat_fd, "    shortlabel: %s\n", yaml_quote(ensemble.label.shortlabel()).c_str());
     fprintf(stat_fd, "audio:\n");
 
     for (const auto& snoop : config.streams_to_decode) {
@@ -617,9 +685,9 @@ void ETI_Analyser::write_statistics()
                     corresponding_service_found = true;
                     fprintf(stat_fd, "    - service_id: 0x%x\n", service.id);
                     fprintf(stat_fd, "      subchannel_id: 0x%x\n", component.subchId);
-                    fprintf(stat_fd, "      label: %s\n", service.label.label().c_str());
-                    fprintf(stat_fd, "      shortlabel: %s\n", service.label.shortlabel().c_str());
-                    fprintf(stat_fd, "      extended_label: %s\n", service.label.assemble().c_str());
+                    fprintf(stat_fd, "      label: %s\n", yaml_quote(service.label.label()).c_str());
+                    fprintf(stat_fd, "      shortlabel: %s\n", yaml_quote(service.label.shortlabel()).c_str());
+                    fprintf(stat_fd, "      extended_label: %s\n", yaml_quote(service.label.assemble()).c_str());
 
                     try {
                         const auto& subch = ensemble.get_subchannel(component.subchId);
@@ -696,8 +764,8 @@ void ETI_Analyser::write_statistics()
 
             fprintf(stat_fd, "    - service_id: 0x%x\n", service.id);
             fprintf(stat_fd, "      subchannel_id: 0x%x\n", component.subchId);
-            fprintf(stat_fd, "      label: %s\n", service.label.label().c_str());
-            fprintf(stat_fd, "      shortlabel: %s\n", service.label.shortlabel().c_str());
+            fprintf(stat_fd, "      label: %s\n", yaml_quote(service.label.label()).c_str());
+            fprintf(stat_fd, "      shortlabel: %s\n", yaml_quote(service.label.shortlabel()).c_str());
         }
     }
 
