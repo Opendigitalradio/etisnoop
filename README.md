@@ -52,10 +52,83 @@ etisnoop [options] [(-i|-I) filename]
            if the option is not given, all FIGs are displayed.
 ```
 
-You can open the stream-N.dab file in https://www.basicmaster.de/xpadxpert/ 
-(remark: in case of DAB please rename the .dab to .mp2)
+You can open the `stream-N.dab` file in https://www.basicmaster.de/xpadxpert/ 
+(remark: in case of DAB rename the `.dab` to `.mp2`)
 
 Hint: subchannel N means the (N+1)th subchannel in a mux (including data subchannels!)
+
+Supported FIGs
+--------------
+
+ETISnoop decodes FIG 0, FIG 1, and FIG 2 messages. FIG 5 is recognised and
+counted, but its payload is not decoded. FIG 6 and unknown FIG types are
+reported as unsupported.
+
+Names and the ETSI allocation of extensions below follow
+[ETSI EN 300 401 V2.1.1](https://www.etsi.org/deliver/etsi_en/300400_300499/300401/02.01.01_60/en_300401v020101p.pdf)
+(Tables 3, 4 and 5).
+
+| FIG type/ext | ETSI meaning | Support |
+| --- | --- | --- |
+| 0/0 | Ensemble information | Supported |
+| 0/1 | Sub-channel organisation | Supported |
+| 0/2 | Service organisation | Supported |
+| 0/3 | Service component in packet mode | Supported |
+| 0/4 | Service component with Conditional Access in stream mode | Not implemented |
+| 0/5 | Service component language | Supported |
+| 0/6 | Service linking information | Supported |
+| 0/7 | Configuration information | Supported |
+| 0/8 | Service component global definition | Supported |
+| 0/9 | Country, LTO and International table | Supported |
+| 0/10 | Date and time | Supported |
+| 0/11 | Region definition | Supported |
+| 0/12 | Reserved; no assigned extension | Not implemented |
+| 0/13 | User Application information | Supported |
+| 0/14 | FEC sub-channel organisation | Supported |
+| 0/15 | Automatic Safety Alert (ASA) | Not implemented |
+| 0/16 | Programme Number | Supported |
+| 0/17 | Programme Type (PTy) | Supported |
+| 0/18 | Announcement support | Supported |
+| 0/19 | Announcement switching | Supported |
+| 0/20 | Service component information | Not implemented |
+| 0/21 | Frequency information (FI) | Supported |
+| 0/22 | Transmitter Identification Information (TII) database | Supported |
+| 0/23 | Reserved; no assigned extension | Not implemented |
+| 0/24 | OE services | Supported |
+| 0/25 | OE Announcement support | Supported |
+| 0/26 | OE Announcement switching | Supported |
+| 0/27 | FM Announcement support | Supported |
+| 0/28 | FM Announcement switching | Supported |
+| 0/29 | Reserved; no assigned extension | Not implemented |
+| 0/30 | Reserved; no assigned extension | Not implemented |
+| 0/31 | FIC redirection | Supported |
+| 1/0 | Ensemble label | Supported |
+| 1/1 | Programme service label | Supported |
+| 1/2 | Reserved; no assigned label extension | Not implemented |
+| 1/3 | Reserved; no assigned label extension | Not implemented |
+| 1/4 | Service component label | Supported |
+| 1/5 | Data service label | Supported |
+| 1/6 | X-PAD User Application label | Supported |
+| 1/7 | Reserved; no assigned label extension | Not implemented |
+| 2/0 | Ensemble extended label | Supported |
+| 2/1 | Programme service extended label | Supported |
+| 2/2 | Reserved; no assigned label extension | Not implemented |
+| 2/3 | Reserved; no assigned label extension | Not implemented |
+| 2/4 | Service component extended label | Supported |
+| 2/5 | Data service extended label | Supported |
+| 2/6 | X-PAD User Application extended label | Supported |
+| 2/7 | Reserved; no assigned label extension | Not implemented |
+| 3/x | No assigned FIG type/extension | Not supported |
+| 4/x | No assigned FIG type/extension | Not supported |
+| 5/x | FIDC; payload not decoded | Header only |
+| 6/x | Conditional Access; defined by ETSI TS 102 367 | Not supported |
+| 7/x | Unknown FIG type | Not supported |
+| 8/x | Unknown FIG type | Not supported |
+| 9/x | Unknown FIG type | Not supported |
+
+Support is based on the available decoder implementation and should not be
+interpreted as full conformance with all variants of the relevant ETSI
+specifications.
 
 Example FIG carousel statistic output
 -------------------------------------
