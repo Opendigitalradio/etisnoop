@@ -119,6 +119,11 @@ void usage(void)
 
 int main(int argc, char *argv[])
 {
+    if (argc == 1) {
+        usage();
+        return 0;
+    }
+
     struct sigaction sa;
     memset( &sa, 0, sizeof(sa) );
     sa.sa_handler = handle_signal;
