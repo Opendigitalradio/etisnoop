@@ -324,6 +324,8 @@ StreamSnoop::StreamSnoop(StreamSnoop&& other)
     other.m_raw_data_stream_fd = nullptr;
     m_dump_to_file = other.m_dump_to_file;
     other.m_dump_to_file = false;
+    m_audio_decoding_enabled = other.m_audio_decoding_enabled;
+    other.m_audio_decoding_enabled = true;
     m_mot_extractor = move(other.m_mot_extractor);
 }
 
@@ -359,7 +361,7 @@ void StreamSnoop::push(uint8_t* streamdata, size_t streamsize)
     if (m_mot_extractor) {
         m_mot_extractor->push(streamdata, streamsize);
     }
-    else {
+    else if (m_audio_decoding_enabled) {
         dps.push(streamdata, streamsize);
     }
 }

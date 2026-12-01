@@ -580,7 +580,11 @@ void ETI_Analyser::eti_analyse()
             disp_st.printbuf("Data", streamdata, stl[i]*8);
 
             if (subchid != -1) {
-                config.streams_to_decode.at(subchid).push(streamdata, stl[i]*8);
+                auto& stream = config.streams_to_decode.at(subchid);
+                if (ensemble.packet_mode_subchannels.count(subchid) != 0) {
+                    stream.disable_audio_decoding();
+                }
+                stream.push(streamdata, stl[i]*8);
             }
         }
 
@@ -668,6 +672,10 @@ void ETI_Analyser::write_statistics()
     fprintf(stat_fd, "audio:\n");
 
     for (const auto& snoop : config.streams_to_decode) {
+        if (ensemble.packet_mode_subchannels.count(snoop.first) != 0) {
+            continue;
+        }
+
         bool corresponding_service_found = false;
         bool data_service_found = false;
 

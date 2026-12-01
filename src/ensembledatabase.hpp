@@ -39,6 +39,7 @@
 #include <list>
 #include <vector>
 #include <map>
+#include <set>
 
 namespace ensemble_database {
 
@@ -139,6 +140,7 @@ struct ensemble_t {
 
     std::list<service_t> services;
     std::list<subchannel_t> subchannels;
+    std::set<uint8_t> packet_mode_subchannels;
 
     // TODO ecc
 

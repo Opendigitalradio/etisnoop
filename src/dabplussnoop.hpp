@@ -148,6 +148,8 @@ class StreamSnoop {
 
         void push(uint8_t* streamdata, size_t streamsize);
 
+        void disable_audio_decoding() { m_audio_decoding_enabled = false; }
+
         void enable_mot_extraction();
 
         audio_statistics_t get_audio_statistics(void) const;
@@ -159,6 +161,7 @@ class StreamSnoop {
         int m_subchid = -1;
         FILE* m_raw_data_stream_fd;
         bool m_dump_to_file;
+        bool m_audio_decoding_enabled = true;
         std::unique_ptr<MotExtractor> m_mot_extractor;
 };
 
