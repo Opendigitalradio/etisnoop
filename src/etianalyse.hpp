@@ -73,6 +73,7 @@ class ETI_Analyser {
     private:
         void eti_analyse(void);
         void fic_analyse(void);
+        void write_statistics(void);
 
         void decodeFIG(
                 const eti_analyse_config_t &config,
