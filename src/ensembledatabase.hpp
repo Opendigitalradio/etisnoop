@@ -75,7 +75,7 @@ struct label_t {
 
 struct subchannel_t {
     uint8_t id;
-    uint8_t start_addr;
+    uint16_t start_addr;
 
     enum class protection_type_t { UEP, EEP };
 
