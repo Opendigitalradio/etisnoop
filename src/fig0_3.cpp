@@ -78,6 +78,19 @@ fig_result_t fig0_3(fig0_common_t& fig0, const display_settings_t &disp)
 
         if (fig0.fibcrccorrect) {
             fig0.ensemble.packet_mode_subchannels.insert(SubChId);
+            fig0.ensemble.packet_components[SCId] = {SubChId, Packet_address};
+
+            for (auto& service : fig0.ensemble.services) {
+                for (auto& component : service.components) {
+                    using transport_mode_t =
+                        ensemble_database::component_t::transport_mode_t;
+                    if (component.transport_mode == transport_mode_t::PACKET &&
+                            component.scid == SCId) {
+                        component.subchId = SubChId;
+                        component.packet_address = Packet_address;
+                    }
+                }
+            }
         }
 
         if (Rfa != 0) {

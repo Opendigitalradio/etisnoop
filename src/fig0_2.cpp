@@ -121,11 +121,30 @@ fig_result_t fig0_2(fig0_common_t& fig0, const display_settings_t &disp)
             }
 
             if (fig0.fibcrccorrect) {
-                // TODO is subchid unique, or do we also need to take timd into the key for identifying
-                // our components?
                 auto& service = fig0.ensemble.get_service(sid);
-                auto& component = service.get_or_create_component(subchid);
+                using transport_mode_t =
+                    ensemble_database::component_t::transport_mode_t;
+                const auto transport_mode =
+                    static_cast<transport_mode_t>(timd);
+                const uint16_t transport_id = timd == 3 ?
+                    (static_cast<uint16_t>(scty) << 6) | subchid :
+                    subchid;
+                auto& component =
+                    service.get_or_create_component(transport_mode, transport_id);
                 component.primary = (ps != 0);
+
+                if (timd != 3) {
+                    component.subchId = subchid;
+                }
+                else {
+                    component.scid = transport_id;
+                    const auto packet_component =
+                        fig0.ensemble.packet_components.find(component.scid);
+                    if (packet_component != fig0.ensemble.packet_components.end()) {
+                        component.subchId = packet_component->second.subchannel_id;
+                        component.packet_address = packet_component->second.packet_address;
+                    }
+                }
             }
 
             if (timd == 0) {

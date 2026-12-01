@@ -97,7 +97,18 @@ struct subchannel_t {
 
 struct component_t {
     uint32_t service_id = 0;
-    uint8_t subchId;
+    enum class transport_mode_t : uint8_t {
+        AUDIO_STREAM,
+        DATA_STREAM,
+        FIDC,
+        PACKET,
+    };
+
+    transport_mode_t transport_mode = transport_mode_t::AUDIO_STREAM;
+    uint16_t transport_id = 0;
+    uint8_t subchId = 255;
+    uint16_t scid = 0;
+    uint16_t packet_address = 0;
 
     uint8_t scids = 255; // 255 is invalid, as scids is only 4 bits wide
 
@@ -122,7 +133,9 @@ struct service_t {
 
     component_t& get_component_by_subchannel(uint32_t subchannel_id);
     component_t& get_component_by_scids(uint8_t scids);
-    component_t& get_or_create_component(uint32_t subchannel_id);
+    component_t& get_or_create_component(
+            component_t::transport_mode_t transport_mode,
+            uint16_t transport_id);
 
     // TODO PTy language announcement
 };
@@ -134,6 +147,11 @@ class not_found : public std::runtime_error
         not_found(const std::string& msg) : std::runtime_error(msg) {}
 };
 
+struct packet_component_t {
+    uint8_t subchannel_id;
+    uint16_t packet_address;
+};
+
 struct ensemble_t {
     uint16_t EId;
     label_t label;
@@ -141,6 +159,7 @@ struct ensemble_t {
     std::list<service_t> services;
     std::list<subchannel_t> subchannels;
     std::set<uint8_t> packet_mode_subchannels;
+    std::map<uint16_t, packet_component_t> packet_components;
 
     // TODO ecc
 

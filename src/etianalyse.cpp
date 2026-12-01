@@ -112,6 +112,47 @@ static string yaml_quote(const string& value)
     return quoted;
 }
 
+static void print_subchannel_statistics(
+        FILE* stat_fd,
+        ensemble_database::ensemble_t& ensemble,
+        uint8_t subchannel_id)
+{
+    try {
+        const auto& subch = ensemble.get_subchannel(subchannel_id);
+        fprintf(stat_fd, "      subchannel:\n");
+        fprintf(stat_fd, "          id: %d\n", subch.id);
+        fprintf(stat_fd, "          SAd: %d\n", subch.start_addr);
+
+        using ensemble_database::subchannel_t;
+        switch (subch.protection_type) {
+            case subchannel_t::protection_type_t::EEP:
+                switch (subch.protection_option) {
+                    case subchannel_t::protection_eep_option_t::EEP_A:
+                        fprintf(stat_fd, "          protection: EEP %d-A\n",
+                                subch.protection_level + 1);
+                        break;
+                    case subchannel_t::protection_eep_option_t::EEP_B:
+                        fprintf(stat_fd, "          protection: EEP %d-B\n",
+                                subch.protection_level + 1);
+                        break;
+                    default:
+                        fprintf(stat_fd, "          protection: unknown\n");
+                        break;
+                }
+
+                fprintf(stat_fd, "          size: %d\n", subch.size);
+                break;
+            case subchannel_t::protection_type_t::UEP:
+                fprintf(stat_fd, "          table_switch: %d\n", subch.table_switch);
+                fprintf(stat_fd, "          table_index: %d\n", subch.table_index);
+                break;
+        }
+    }
+    catch (const ensemble_database::not_found&) {
+        fprintf(stat_fd, "      subchannel: not found\n");
+    }
+}
+
 bool
 eti_analyse_config_t::is_fig_to_be_printed(int type, int extension) const
 {
@@ -697,41 +738,7 @@ void ETI_Analyser::write_statistics()
                     fprintf(stat_fd, "      shortlabel: %s\n", yaml_quote(service.label.shortlabel()).c_str());
                     fprintf(stat_fd, "      extended_label: %s\n", yaml_quote(service.label.assemble()).c_str());
 
-                    try {
-                        const auto& subch = ensemble.get_subchannel(component.subchId);
-                        fprintf(stat_fd, "      subchannel:\n");
-                        fprintf(stat_fd, "          id: %d\n", subch.id);
-                        fprintf(stat_fd, "          SAd: %d\n", subch.start_addr);
-
-                        using ensemble_database::subchannel_t;
-                        switch (subch.protection_type) {
-                            case subchannel_t::protection_type_t::EEP:
-                                switch (subch.protection_option) {
-                                    case subchannel_t::protection_eep_option_t::EEP_A:
-                                        fprintf(stat_fd, "          protection: EEP %d-A\n",
-                                                subch.protection_level + 1);
-                                        break;
-                                    case subchannel_t::protection_eep_option_t::EEP_B:
-                                        fprintf(stat_fd, "          protection: EEP %d-B\n",
-                                                subch.protection_level + 1);
-                                        break;
-                                    default:
-                                        fprintf(stat_fd, "          protection: unknown\n");
-                                        break;
-                                }
-
-                                fprintf(stat_fd, "          size: %d\n", subch.size);
-                                break;
-                            case ensemble_database::subchannel_t::protection_type_t::UEP:
-                                fprintf(stat_fd, "          table_switch: %d\n", subch.table_switch);
-                                fprintf(stat_fd, "          table_index: %d\n", subch.table_index);
-                                break;
-                        }
-                    }
-                    catch (ensemble_database::not_found &e)
-                    {
-                        fprintf(stat_fd, "      subchannel: not found\n");
-                    }
+                    print_subchannel_statistics(stat_fd, ensemble, component.subchId);
                 }
             }
         }
@@ -771,9 +778,35 @@ void ETI_Analyser::write_statistics()
             }
 
             fprintf(stat_fd, "    - service_id: 0x%x\n", service.id);
-            fprintf(stat_fd, "      subchannel_id: 0x%x\n", component.subchId);
+            if (component.subchId == 255 &&
+                    component.transport_mode ==
+                        ensemble_database::component_t::transport_mode_t::PACKET) {
+                fprintf(stat_fd, "      subchannel_id: unknown\n");
+            }
+            else {
+                fprintf(stat_fd, "      subchannel_id: 0x%x\n", component.subchId);
+            }
+            if (component.transport_mode ==
+                    ensemble_database::component_t::transport_mode_t::PACKET) {
+                fprintf(stat_fd, "      scid: 0x%x\n", component.scid);
+                if (component.subchId == 255) {
+                    fprintf(stat_fd, "      packet_address: unknown\n");
+                }
+                else {
+                    fprintf(stat_fd, "      packet_address: 0x%x\n",
+                            component.packet_address);
+                }
+            }
             fprintf(stat_fd, "      label: %s\n", yaml_quote(service.label.label()).c_str());
             fprintf(stat_fd, "      shortlabel: %s\n", yaml_quote(service.label.shortlabel()).c_str());
+            fprintf(stat_fd, "      extended_label: %s\n",
+                    yaml_quote(service.label.assemble()).c_str());
+
+            if (component.transport_mode !=
+                    ensemble_database::component_t::transport_mode_t::FIDC &&
+                    component.subchId != 255) {
+                print_subchannel_statistics(stat_fd, ensemble, component.subchId);
+            }
         }
     }
 

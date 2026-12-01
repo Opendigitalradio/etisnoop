@@ -192,17 +192,21 @@ component_t& service_t::get_component_by_scids(uint8_t scids)
             to_string(scids) + " not found");
 }
 
-component_t& service_t::get_or_create_component(uint32_t subchannel_id)
+component_t& service_t::get_or_create_component(
+        component_t::transport_mode_t transport_mode,
+        uint16_t transport_id)
 {
     for (auto& component : components) {
-        if (component.subchId == subchannel_id) {
+        if (component.transport_mode == transport_mode &&
+                component.transport_id == transport_id) {
             return component;
         }
     }
 
     // not found
     component_t new_component;
-    new_component.subchId = subchannel_id;
+    new_component.transport_mode = transport_mode;
+    new_component.transport_id = transport_id;
     components.push_back(new_component);
     return components.back();
 }
