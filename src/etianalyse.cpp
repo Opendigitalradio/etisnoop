@@ -601,10 +601,19 @@ void ETI_Analyser::write_statistics()
 
     for (const auto& snoop : config.streams_to_decode) {
         bool corresponding_service_found = false;
+        bool data_service_found = false;
 
         for (const auto& service : ensemble.services) {
             for (const auto& component : service.components) {
-                if (component.subchId == snoop.first and component.primary) {
+                if (component.subchId == snoop.first) {
+                    if (not service.programme_not_data) {
+                        data_service_found = true;
+                        continue;
+                    }
+                    if (not component.primary) {
+                        continue;
+                    }
+
                     corresponding_service_found = true;
                     fprintf(stat_fd, "    - service_id: 0x%x\n", service.id);
                     fprintf(stat_fd, "      subchannel_id: 0x%x\n", component.subchId);
@@ -651,6 +660,10 @@ void ETI_Analyser::write_statistics()
             }
         }
 
+        if (data_service_found and not corresponding_service_found) {
+            continue;
+        }
+
         if (not corresponding_service_found) {
             fprintf(stat_fd, "    - service_id: unknown\n");
         }
@@ -663,6 +676,33 @@ void ETI_Analyser::write_statistics()
         fprintf(stat_fd, "          peak: %d %d\n",
                 absolute_to_dB(stat.peak_level_left),
                 absolute_to_dB(stat.peak_level_right));
+    }
+
+    bool data_services_written = false;
+    for (const auto& service : ensemble.services) {
+        if (service.programme_not_data) {
+            continue;
+        }
+
+        for (const auto& component : service.components) {
+            if (not component.primary) {
+                continue;
+            }
+
+            if (not data_services_written) {
+                fprintf(stat_fd, "data:\n");
+                data_services_written = true;
+            }
+
+            fprintf(stat_fd, "    - service_id: 0x%x\n", service.id);
+            fprintf(stat_fd, "      subchannel_id: 0x%x\n", component.subchId);
+            fprintf(stat_fd, "      label: %s\n", service.label.label().c_str());
+            fprintf(stat_fd, "      shortlabel: %s\n", service.label.shortlabel().c_str());
+        }
+    }
+
+    if (not data_services_written) {
+        fprintf(stat_fd, "data: []\n");
     }
 
     fclose(stat_fd);

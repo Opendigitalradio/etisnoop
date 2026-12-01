@@ -150,17 +150,19 @@ fig_result_t fig1_select(fig1_common_t& fig1, const display_settings_t &disp)
                 uint32_t sid;
                 sid = read_u32_from_buf(f + 1);
 
-                r.msgs.push_back(strprintf("Service ID=0x%04X", sid));
-                // TODO put label into ensembledatabase
-                ensemble_database::label_t data_label;
-                data_label.label_bytes = label;
-                data_label.shortlabel_flag = flag;
-                data_label.charset = charset_to_charset(charset);
+                r.msgs.push_back(strprintf("Service ID=0x%08X", sid));
+                if (fig1.fibcrccorrect) {
+                    auto& service = fig1.ensemble.get_or_create_service(sid);
+                    service.programme_not_data = false;
+                    service.label.label_bytes = label;
+                    service.label.shortlabel_flag = flag;
+                    service.label.charset = charset_to_charset(charset);
 
-                r.msgs.push_back(strprintf("Label=\"%s\"", data_label.label().c_str()));
-                r.msgs.push_back(strprintf("Short label mask=0x%04X", flag));
-                r.msgs.push_back(strprintf("Short label=\"%s\"", data_label.shortlabel().c_str()));
-                r.complete = true; // TODO wrong
+                    r.msgs.push_back(strprintf("Label=\"%s\"", service.label.label().c_str()));
+                    r.msgs.push_back(strprintf("Short label mask=0x%04X", flag));
+                    r.msgs.push_back(strprintf("Short label=\"%s\"", service.label.shortlabel().c_str()));
+                    r.complete = true;
+                }
             }
             break;
 
