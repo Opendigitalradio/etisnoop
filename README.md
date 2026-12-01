@@ -85,7 +85,7 @@ Names and the ETSI allocation of extensions below follow
 | 0/12 | Reserved; no assigned extension | Not implemented |
 | 0/13 | User Application information | Supported |
 | 0/14 | FEC sub-channel organisation | Supported |
-| 0/15 | Automatic Safety Alert (ASA) | Not implemented |
+| 0/15 | Automatic Safety Alert (ASA) | Supported |
 | 0/16 | Programme Number | Supported |
 | 0/17 | Programme Type (PTy) | Supported |
 | 0/18 | Announcement support | Supported |
@@ -129,6 +129,10 @@ Names and the ETSI allocation of extensions below follow
 Support is based on the available decoder implementation and should not be
 interpreted as full conformance with all variants of the relevant ETSI
 specifications.
+
+FIG 0/15 output includes EWS heartbeat and alert signalling, location codes,
+and their WGS84 geographic bounds. For sub-coded areas, the output reports an
+enclosing bounds range.
 
 Example FIG carousel statistic output
 -------------------------------------

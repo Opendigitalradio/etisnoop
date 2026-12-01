@@ -91,6 +91,7 @@ fig_result_t fig0_select(fig0_common_t& fig0, const display_settings_t &disp)
         case 11: return fig0_11(fig0, disp); break; // Region definition
         case 13: return fig0_13(fig0, disp); break; // User application
         case 14: return fig0_14(fig0, disp); break; // Subchannel FEC scheme
+        case 15: return fig0_15(fig0, disp); break; // Alarm announcement support
         case 16: return fig0_16(fig0, disp); break; // Service Programme Number PNum
         case 17: return fig0_17(fig0, disp); break; // Service PTy
         case 18: return fig0_18(fig0, disp); break; // Service: Announcement cluster definition

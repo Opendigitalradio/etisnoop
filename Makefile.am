@@ -24,6 +24,7 @@ etisnoop_SOURCES     = src/dabplussnoop.cpp src/dabplussnoop.hpp \
 					   src/fig0_11.cpp \
 					   src/fig0_13.cpp \
 					   src/fig0_14.cpp \
+					   src/fig0_15.cpp \
 					   src/fig0_16.cpp \
 					   src/fig0_17.cpp \
 					   src/fig0_18.cpp \

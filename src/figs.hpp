@@ -176,6 +176,7 @@ fig_result_t fig0_10(fig0_common_t& fig0, const display_settings_t &disp);
 fig_result_t fig0_11(fig0_common_t& fig0, const display_settings_t &disp);
 fig_result_t fig0_13(fig0_common_t& fig0, const display_settings_t &disp);
 fig_result_t fig0_14(fig0_common_t& fig0, const display_settings_t &disp);
+fig_result_t fig0_15(fig0_common_t& fig0, const display_settings_t &disp);
 fig_result_t fig0_16(fig0_common_t& fig0, const display_settings_t &disp);
 fig_result_t fig0_17(fig0_common_t& fig0, const display_settings_t &disp);
 fig_result_t fig0_18(fig0_common_t& fig0, const display_settings_t &disp);
