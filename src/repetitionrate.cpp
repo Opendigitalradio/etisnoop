@@ -155,10 +155,8 @@ void rate_display_analysis(bool per_second)
 
 #define GREPPABLE_PREFIX "CAROUSEL "
 
-    if (per_second) {
-        printf(GREPPABLE_PREFIX
-        "FIG T/EXT  AVG  (COUNT) -   AVG  (COUNT) -  LEN - LENGTH HISTOGRAM               IN FIB(S)\n");
-    }
+    printf(GREPPABLE_PREFIX
+    "FIG T/EXT  AVG  (COUNT) -   AVG  (COUNT) -  LEN - LENGTH HISTOGRAM               IN FIB(S)\n");
 
     for (auto& fig_rate : fig_rates) {
         auto& frames_present = fig_rate.second.frames_present;
@@ -175,19 +173,19 @@ void rate_display_analysis(bool per_second)
                     fig_rate.first.figtype, fig_rate.first.figextension,
                     avg,
                     n_present);
-
-            if (n_complete >= 2) {
-                double avg = rate_avg(frames_complete, per_second);
-
-                printf(" - %6.2f (%5zu)", avg, n_complete);
-            }
-            else {
-                printf(" - None complete ");
-            }
         }
         else {
-            printf("FIG%2d/%2d ",
+            printf("FIG%2d/%2d      N/A (    N/A)",
                     fig_rate.first.figtype, fig_rate.first.figextension);
+        }
+
+        if (n_complete >= 2) {
+            double avg = rate_avg(frames_complete, per_second);
+
+            printf(" - %6.2f (%5zu)", avg, n_complete);
+        }
+        else {
+            printf(" -      N/A (    N/A)");
         }
 
         printf(" - %4.1f %s - ",
