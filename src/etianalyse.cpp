@@ -195,6 +195,7 @@ static void print_fig_result(const fig_result_t& fig_result, const display_setti
         printf("%s\n", s.c_str());
     }
     if (not fig_result.errors.empty()) {
+        fflush(stdout);
         for (const auto& err : fig_result.errors) {
             fprintf(stderr, "ERRORS: %s\n" , err.c_str());
         }
@@ -253,10 +254,12 @@ void ETI_Analyser::eti_analyse()
 
         int ret = get_eti_frame(config.etifd, stream_type, p);
         if (ret == -1) {
+            fflush(stdout);
             fprintf(stderr, "ETI file read error\n");
             break;
         }
         else if (ret == 0) {
+            fflush(stdout);
             fprintf(stderr, "End of ETI\n");
             break;
         }
@@ -287,6 +290,7 @@ void ETI_Analyser::eti_analyse()
         else {
             disp.indent().printbuf("ERR", p, 1, "", "Error");
             if (!config.ignore_error) {
+                fflush(stdout);
                 fprintf(stderr, "Aborting because of SYNC error\n");
                 break;
             }
@@ -337,6 +341,7 @@ void ETI_Analyser::eti_analyse()
         disp_fc.printbuf("FCT", p+4, 1, "Frame Count", to_string(fct));
         if (last_fct != -1) {
             if ((last_fct + 1) % 250 != fct) {
+                fflush(stdout);
                 fprintf(stderr, "Error: FCT not contiguous\n");
             }
         }
@@ -669,6 +674,7 @@ void ETI_Analyser::eti_analyse()
         num_frames++;
         if (config.num_frames_to_decode > 0 and
                 num_frames >= config.num_frames_to_decode) {
+            fflush(stdout);
             fprintf(stderr, "Decoded %zu ETI frames\n", num_frames);
             break;
         }
@@ -699,6 +705,7 @@ void ETI_Analyser::write_statistics()
 
     FILE *stat_fd = fopen(config.statistics_filename.c_str(), "w");
     if (stat_fd == nullptr) {
+        fflush(stdout);
         fprintf(stderr, "Could not open statistics file: %s\n",
                 strerror(errno));
         return;
@@ -1030,12 +1037,14 @@ void ETI_Analyser::decodeFIG(
             break;
         case 6:
             {// Conditional access
+                fflush(stdout);
                 fprintf(stderr, "ERROR: ETI contains unsupported FIG 6\n");
                 disp.printvalue("FIG", "", "6 - unsupported");
             }
             break;
         default:
             {
+                fflush(stdout);
                 fprintf(stderr, "ERROR: ETI contains unknown FIG %d\n", figtype);
                 disp.printvalue("FIG", "", strprintf("%d - unsupported", figtype));
             }
