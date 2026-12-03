@@ -140,6 +140,24 @@ fig_result_t fig0_8(fig0_common_t& fig0, const display_settings_t &disp)
                     if (Rfa != 0) {
                         r.errors.push_back(strprintf("Rfa=%d invalid value", Rfa));
                     }
+
+                    if (fig0.fibcrccorrect) {
+                        try {
+                            auto& service = fig0.ensemble.get_service(SId);
+                            using transport_mode_t =
+                                ensemble_database::component_t::transport_mode_t;
+                            for (auto& component : service.components) {
+                                if (component.transport_mode == transport_mode_t::PACKET &&
+                                        component.scid == SCId) {
+                                    component.scids = SCIdS;
+                                }
+                            }
+                        }
+                        catch (const ensemble_database::not_found&) {
+                            r.errors.push_back("Not yet in DB");
+                        }
+                    }
+
                     r.msgs.emplace_back(1, strprintf("SCId=0x%X", SCId));
                 }
                 i += 2;

@@ -131,7 +131,7 @@ fig_result_t fig0_2(fig0_common_t& fig0, const display_settings_t &disp)
                     subchid;
                 auto& component =
                     service.get_or_create_component(transport_mode, transport_id);
-                component.primary = (ps != 0);
+                component.primary = (ps == 0);
 
                 if (timd != 3) {
                     component.subchId = subchid;

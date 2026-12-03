@@ -729,12 +729,11 @@ void ETI_Analyser::write_statistics()
 
         for (const auto& service : ensemble.services) {
             for (const auto& component : service.components) {
-                if (component.subchId == snoop.first) {
+                if (component.subchId == snoop.first &&
+                        component.transport_mode ==
+                            ensemble_database::component_t::transport_mode_t::AUDIO_STREAM) {
                     if (not service.programme_not_data) {
                         data_service_found = true;
-                        continue;
-                    }
-                    if (not component.primary) {
                         continue;
                     }
 
@@ -770,12 +769,10 @@ void ETI_Analyser::write_statistics()
 
     bool data_services_written = false;
     for (const auto& service : ensemble.services) {
-        if (service.programme_not_data) {
-            continue;
-        }
-
         for (const auto& component : service.components) {
-            if (not component.primary) {
+            if (service.programme_not_data &&
+                    component.transport_mode ==
+                        ensemble_database::component_t::transport_mode_t::AUDIO_STREAM) {
                 continue;
             }
 
@@ -785,13 +782,14 @@ void ETI_Analyser::write_statistics()
             }
 
             fprintf(stat_fd, "    - service_id: 0x%x\n", service.id);
-            if (component.subchId == 255 &&
-                    component.transport_mode ==
-                        ensemble_database::component_t::transport_mode_t::PACKET) {
+            if (component.subchId == 255) {
                 fprintf(stat_fd, "      subchannel_id: unknown\n");
             }
             else {
                 fprintf(stat_fd, "      subchannel_id: 0x%x\n", component.subchId);
+            }
+            if (component.scids != 255) {
+                fprintf(stat_fd, "      scids: 0x%x\n", component.scids);
             }
             if (component.transport_mode ==
                     ensemble_database::component_t::transport_mode_t::PACKET) {
@@ -808,6 +806,14 @@ void ETI_Analyser::write_statistics()
             fprintf(stat_fd, "      shortlabel: %s\n", yaml_quote(service.label.shortlabel()).c_str());
             fprintf(stat_fd, "      extended_label: %s\n",
                     yaml_quote(service.label.assemble()).c_str());
+
+            const auto component_extended_label = component.label.assemble();
+            const auto component_label = component_extended_label.empty() ?
+                component.label.label() : component_extended_label;
+            if (not component_label.empty()) {
+                fprintf(stat_fd, "      component_label: %s\n",
+                        yaml_quote(component_label).c_str());
+            }
 
             if (component.transport_mode !=
                     ensemble_database::component_t::transport_mode_t::FIDC &&

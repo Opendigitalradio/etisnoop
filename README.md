@@ -38,7 +38,7 @@ etisnoop [options] [(-i|-I) filename]
            decode SPI objects to XML; retain .spi originals and assets
            (uncompressed MOT directory/body groups)
    -s <filename.yaml>
-           statistics mode: decode all subchannels and measure audio level, write statistics to file
+           statistics mode: decode subchannels, measure audio level, and write service/component statistics to YAML
    -n N    stop analysing after N ETI frames
    -f      analyse FIC carousel (no YAML output)
    -r      analyse FIG rates in FIGs per second

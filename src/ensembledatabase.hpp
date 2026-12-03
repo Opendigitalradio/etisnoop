@@ -53,7 +53,7 @@ enum class charset_e {
 struct label_t {
     // FIG 1 Label and shortlabel, in raw form
     std::vector<uint8_t> label_bytes;
-    uint16_t shortlabel_flag;
+    uint16_t shortlabel_flag = 0;
     charset_e charset = charset_e::COMPLETE_EBU_LATIN;
 
     // Returns a utf-8 encoded shortlabel
@@ -112,7 +112,7 @@ struct component_t {
 
     uint8_t scids = 255; // 255 is invalid, as scids is only 4 bits wide
 
-    bool primary;
+    bool primary = false;
 
     label_t label;
 
@@ -127,7 +127,7 @@ struct service_t {
     uint32_t id;
     label_t label;
 
-    bool programme_not_data;
+    bool programme_not_data = true;
 
     std::list<component_t> components;
 
