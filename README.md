@@ -13,14 +13,71 @@ Building
 **etisnoop** is using autotools. If you do not have a release containing a `./configure` script,
 run `./bootstrap.sh` before.
 
-Install prerequisites: A C++ compiler with complete C++11 support and `libfaad-dev`
+### Ubuntu 26.04
 
-Then run
+Install the compiler, build tools, and FAAD development headers:
+
+    sudo apt update
+    sudo apt install build-essential libfaad-dev
+
+Build and optionally install **etisnoop**:
 
     ./configure
     make
     sudo make install
-    
+
+The configure script requires a C++17-capable compiler. If `./configure` is not present,
+install Autotools and generate it first:
+
+    sudo apt install autoconf automake
+    ./bootstrap.sh
+
+### Fedora
+
+Install the compiler, build tools, and FAAD development files:
+
+    sudo dnf install gcc-c++ make faad2-devel
+
+If `./configure` is missing, install Autotools and run `./bootstrap.sh`:
+
+    sudo dnf install autoconf automake
+    ./bootstrap.sh
+
+Then build:
+
+    ./configure
+    make
+
+### Arch Linux
+
+Install the base development tools and FAAD:
+
+    sudo pacman -S --needed base-devel faad2
+
+If `./configure` is missing, run `./bootstrap.sh` (Autotools is included in
+`base-devel`). Then build:
+
+    ./configure
+    make
+
+### macOS
+
+Install Apple's command-line developer tools and Homebrew, then install FAAD:
+
+    xcode-select --install
+    brew install faad2
+
+Configure with Homebrew's FAAD include and library paths, then build:
+
+    CPPFLAGS="-I$(brew --prefix faad2)/include" \
+      LDFLAGS="-L$(brew --prefix faad2)/lib" ./configure
+    make
+
+If `./configure` is missing, install Autotools with Homebrew and run
+`./bootstrap.sh` before configuring:
+
+    brew install autoconf automake
+
 
 Usage
 -----
