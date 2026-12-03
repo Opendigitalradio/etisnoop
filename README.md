@@ -7,6 +7,21 @@ its contents in [YAML](https://en.wikipedia.org/wiki/YAML) for easier analysis.
 It can show information about the signalling, details about the FIGs,
 and extract a DAB+ subchannel into a file.
 
+## Table of contents
+
+- [Building](#building)
+  - [Ubuntu 26.04](#ubuntu-2604)
+  - [Fedora](#fedora)
+  - [Arch Linux](#arch-linux)
+  - [macOS](#macos)
+- [Usage](#usage)
+- [Supported FIGs](#supported-figs)
+- [Example FIG carousel statistic output](#example-fig-carousel-statistic-output)
+- [About](#about)
+- [Faadalyse](#faadalyse)
+  - [Installation](#installation)
+  - [Example output](#example-output)
+
 Building
 --------
 
