@@ -113,13 +113,6 @@ fig_result_t fig0_2(fig0_common_t& fig0, const display_settings_t &disp)
             scty    =  scomp[0] & 0x3F;
             subchid = (scomp[1] & 0xFC) >> 2;
 
-            /* useless, kept as reference
-               if (timd == 3) {
-               uint16_t scid;
-               scid = scty*64 + subchid;
-               }
-               */
-
             if (ps == 0) {
                 r.msgs.emplace_back(3, "primary=true");
             }
@@ -128,11 +121,30 @@ fig_result_t fig0_2(fig0_common_t& fig0, const display_settings_t &disp)
             }
 
             if (fig0.fibcrccorrect) {
-                // TODO is subchid unique, or do we also need to take timd into the key for identifying
-                // our components?
                 auto& service = fig0.ensemble.get_service(sid);
-                auto& component = service.get_or_create_component(subchid);
-                component.primary = (ps != 0);
+                using transport_mode_t =
+                    ensemble_database::component_t::transport_mode_t;
+                const auto transport_mode =
+                    static_cast<transport_mode_t>(timd);
+                const uint16_t transport_id = timd == 3 ?
+                    (static_cast<uint16_t>(scty) << 6) | subchid :
+                    subchid;
+                auto& component =
+                    service.get_or_create_component(transport_mode, transport_id);
+                component.primary = (ps == 0);
+
+                if (timd != 3) {
+                    component.subchId = subchid;
+                }
+                else {
+                    component.scid = transport_id;
+                    const auto packet_component =
+                        fig0.ensemble.packet_components.find(component.scid);
+                    if (packet_component != fig0.ensemble.packet_components.end()) {
+                        component.subchId = packet_component->second.subchannel_id;
+                        component.packet_address = packet_component->second.packet_address;
+                    }
+                }
             }
 
             if (timd == 0) {
@@ -169,8 +181,9 @@ fig_result_t fig0_2(fig0_common_t& fig0, const display_settings_t &disp)
             }
             else if (timd == 3) {
                 // MSC Packet mode
+                const uint16_t scid = (static_cast<uint16_t>(scty) << 6) | subchid;
                 r.msgs.emplace_back(3, "Mode=MSC Packet");
-                r.msgs.emplace_back(3, strprintf("SubChannel ID=0x%02X", subchid));
+                r.msgs.emplace_back(3, strprintf("SCId=0x%X", static_cast<unsigned>(scid)));
                 r.msgs.emplace_back(3, strprintf("CA=%d", ca));
             }
 

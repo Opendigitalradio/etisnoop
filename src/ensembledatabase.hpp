@@ -39,6 +39,7 @@
 #include <list>
 #include <vector>
 #include <map>
+#include <set>
 
 namespace ensemble_database {
 
@@ -52,7 +53,7 @@ enum class charset_e {
 struct label_t {
     // FIG 1 Label and shortlabel, in raw form
     std::vector<uint8_t> label_bytes;
-    uint16_t shortlabel_flag;
+    uint16_t shortlabel_flag = 0;
     charset_e charset = charset_e::COMPLETE_EBU_LATIN;
 
     // Returns a utf-8 encoded shortlabel
@@ -75,7 +76,7 @@ struct label_t {
 
 struct subchannel_t {
     uint8_t id;
-    uint8_t start_addr;
+    uint16_t start_addr;
 
     enum class protection_type_t { UEP, EEP };
 
@@ -96,11 +97,22 @@ struct subchannel_t {
 
 struct component_t {
     uint32_t service_id = 0;
-    uint8_t subchId;
+    enum class transport_mode_t : uint8_t {
+        AUDIO_STREAM,
+        DATA_STREAM,
+        FIDC,
+        PACKET,
+    };
+
+    transport_mode_t transport_mode = transport_mode_t::AUDIO_STREAM;
+    uint16_t transport_id = 0;
+    uint8_t subchId = 255;
+    uint16_t scid = 0;
+    uint16_t packet_address = 0;
 
     uint8_t scids = 255; // 255 is invalid, as scids is only 4 bits wide
 
-    bool primary;
+    bool primary = false;
 
     label_t label;
 
@@ -115,13 +127,15 @@ struct service_t {
     uint32_t id;
     label_t label;
 
-    bool programme_not_data;
+    bool programme_not_data = true;
 
     std::list<component_t> components;
 
     component_t& get_component_by_subchannel(uint32_t subchannel_id);
     component_t& get_component_by_scids(uint8_t scids);
-    component_t& get_or_create_component(uint32_t subchannel_id);
+    component_t& get_or_create_component(
+            component_t::transport_mode_t transport_mode,
+            uint16_t transport_id);
 
     // TODO PTy language announcement
 };
@@ -133,12 +147,19 @@ class not_found : public std::runtime_error
         not_found(const std::string& msg) : std::runtime_error(msg) {}
 };
 
+struct packet_component_t {
+    uint8_t subchannel_id;
+    uint16_t packet_address;
+};
+
 struct ensemble_t {
     uint16_t EId;
     label_t label;
 
     std::list<service_t> services;
     std::list<subchannel_t> subchannels;
+    std::set<uint8_t> packet_mode_subchannels;
+    std::map<uint16_t, packet_component_t> packet_components;
 
     // TODO ecc
 

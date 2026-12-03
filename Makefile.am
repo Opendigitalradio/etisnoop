@@ -11,6 +11,8 @@ AM_CPPFLAGS = -Wall $(GITVERSION_FLAGS)
 AM_CFLAGS = -Wall
 
 etisnoop_SOURCES     = src/dabplussnoop.cpp src/dabplussnoop.hpp \
+						   src/motextractor.cpp src/motextractor.hpp \
+						   src/spidecoder.cpp src/spidecoder.hpp \
 					   src/etiinput.cpp src/etiinput.hpp \
 					   src/etianalyse.cpp src/etianalyse.hpp \
 					   src/etisnoop.cpp \
@@ -22,6 +24,7 @@ etisnoop_SOURCES     = src/dabplussnoop.cpp src/dabplussnoop.hpp \
 					   src/fig0_11.cpp \
 					   src/fig0_13.cpp \
 					   src/fig0_14.cpp \
+					   src/fig0_15.cpp \
 					   src/fig0_16.cpp \
 					   src/fig0_17.cpp \
 					   src/fig0_18.cpp \

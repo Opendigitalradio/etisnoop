@@ -22,9 +22,6 @@
 */
 
 #include "faad_decoder.hpp"
-extern "C" {
-#include "wavfile.h"
-}
 #include <stdio.h>
 #include <stdint.h>
 #include <stdlib.h>
@@ -35,6 +32,35 @@ extern "C" {
 #include <vector>
 
 using namespace std;
+
+namespace {
+class BitWriter {
+    public:
+        void write(uint32_t value, unsigned bit_count)
+        {
+            for (unsigned bit = bit_count; bit > 0; bit--) {
+                if ((m_bit_count % 8) == 0) {
+                    m_data.push_back(0);
+                }
+                m_data.back() |= ((value >> (bit - 1)) & 1) << (7 - (m_bit_count % 8));
+                m_bit_count++;
+            }
+        }
+
+        void write_bytes(const vector<uint8_t>& bytes)
+        {
+            for (uint8_t byte : bytes) {
+                write(byte, 8);
+            }
+        }
+
+        const vector<uint8_t>& data() const { return m_data; }
+
+    private:
+        vector<uint8_t> m_data;
+        size_t m_bit_count = 0;
+};
+}
 
 FaadDecoder::FaadDecoder() :
     m_data_len(0),
@@ -66,7 +92,7 @@ FaadDecoder::FaadDecoder(FaadDecoder&& other)
 FaadDecoder::~FaadDecoder()
 {
     if (m_fd) {
-        wavfile_close(m_fd);
+        fclose(m_fd);
     }
 }
 
@@ -87,6 +113,19 @@ bool FaadDecoder::decode(vector<vector<uint8_t> > aus)
     for (size_t au_ix = 0; au_ix < aus.size(); au_ix++) {
 
         vector<uint8_t>& au = aus[au_ix];
+
+        if (m_fd == nullptr and not m_filename.empty()) {
+            stringstream ss;
+            ss << m_filename << ".aac";
+            m_fd = fopen(ss.str().c_str(), "wb");
+            if (m_fd == nullptr) {
+                perror("Failed to open LOAS output file");
+            }
+        }
+
+        if (m_fd != nullptr and not write_latm_frame(au)) {
+            return false;
+        }
 
         NeAACDecFrameInfo hInfo;
         int16_t* outBuffer;
@@ -153,12 +192,6 @@ bool FaadDecoder::decode(vector<vector<uint8_t> > aus)
             return false;
         }
 
-        if (m_fd == nullptr and not m_filename.empty()) {
-            stringstream ss;
-            ss << m_filename << ".wav";
-            m_fd = wavfile_open(ss.str().c_str(), m_sample_rate);
-        }
-
         if (samples) {
             if (m_channels != 1 and m_channels != 2) {
                 fprintf(stderr, "Cannot handle %d channels\n", m_channels);
@@ -205,23 +238,78 @@ bool FaadDecoder::decode(vector<vector<uint8_t> > aus)
                 m_stats.average_level_right = sum_right / samples;
             }
 
-            if (m_fd) {
-                if (m_channels == 1) {
-                    vector<int16_t> buffer(2*samples);
-                    for (size_t i = 0; i < samples; i ++) {
-                        buffer [2 * i]  = ((int16_t *)outBuffer) [i];
-                        buffer [2 * i + 1] = buffer [2 * i];
-                    }
-
-                    wavfile_write(m_fd, buffer.data(), 2*samples);
-                }
-                else if (m_channels == 2) {
-                    wavfile_write(m_fd, outBuffer, samples);
-                }
-            }
         }
 
     }
+    return true;
+}
+
+bool FaadDecoder::write_latm_frame(const vector<uint8_t>& au)
+{
+    const int channel_config = m_aac_channel_mode ? 2 : 1;
+    const int core_sr_index = m_dac_rate ? (m_sbr_flag ? 6 : 3) :
+                                           (m_sbr_flag ? 8 : 5);
+    const int output_sr_index = m_dac_rate ? 3 : 5;
+
+    BitWriter element;
+    element.write(0, 1); // useSameStreamMux
+    element.write(0, 1); // audioMuxVersion
+    element.write(1, 1); // allStreamsSameTimeFraming
+    element.write(0, 6); // numSubFrames
+    element.write(0, 4); // numProgram
+    element.write(0, 3); // numLayer
+
+    if (m_sbr_flag) {
+        element.write(5, 5); // audioObjectType: SBR
+        element.write(core_sr_index, 4);
+        element.write(channel_config, 4);
+        element.write(output_sr_index, 4);
+        element.write(2, 5); // extensionAudioObjectType: AAC-LC
+        element.write(1, 1); // frameLengthFlag: 960 samples
+        element.write(0, 1); // dependsOnCoreCoder
+        element.write(0, 1); // extensionFlag
+    }
+    else {
+        // AudioSpecificConfig: AAC-LC with the 960-sample DAB+ frame length.
+        element.write(2, 5); // audioObjectType
+        element.write(core_sr_index, 4);
+        element.write(channel_config, 4);
+        element.write(1, 1); // frameLengthFlag
+        element.write(0, 1); // dependsOnCoreCoder
+        element.write(0, 1); // extensionFlag
+    }
+
+    element.write(0, 3); // frameLengthType
+    element.write(0xff, 8); // latmBufferFullness
+    element.write(0, 1); // otherDataPresent
+    element.write(0, 1); // crcCheckPresent
+
+    size_t remaining = au.size();
+    while (remaining >= 255) {
+        element.write(255, 8);
+        remaining -= 255;
+    }
+    element.write(remaining, 8);
+    element.write_bytes(au);
+
+    // LOAS carries the AudioMuxElement byte length in a 13-bit field.
+    const vector<uint8_t>& payload = element.data();
+    if (payload.size() > 0x1fff) {
+        fprintf(stderr, "LATM frame exceeds LOAS length limit\n");
+        return false;
+    }
+
+    const uint8_t header[] = {
+        0x56,
+        static_cast<uint8_t>(0xe0 | ((payload.size() >> 8) & 0x1f)),
+        static_cast<uint8_t>(payload.size() & 0xff)
+    };
+    if (fwrite(header, sizeof(header), 1, m_fd) != 1 ||
+            fwrite(payload.data(), payload.size(), 1, m_fd) != 1) {
+        perror("Failed to write LOAS frame");
+        return false;
+    }
+
     return true;
 }
 

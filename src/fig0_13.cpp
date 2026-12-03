@@ -63,7 +63,7 @@ std::string get_fig_0_13_userapp(int user_app_type)
         case 0x004: return "TPEG";
         case 0x005: return "DGPS";
         case 0x006: return "TMC";
-        case 0x007: return "EPG";
+        case 0x007: return "SPI";
         case 0x008: return "DAB Java";
         case 0x44a: return "Journaline";
         default: return "Reserved for future applications";
@@ -167,6 +167,10 @@ fig_result_t fig0_13(fig0_common_t& fig0, const display_settings_t &disp)
             }
             ua_data += "]";
             r.msgs.emplace_back(2, move(ua_data));
+            k += effective_uadata_len;
+        }
+        else {
+            k += user_app_len;
         }
 
 

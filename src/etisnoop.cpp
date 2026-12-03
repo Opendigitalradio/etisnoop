@@ -31,29 +31,23 @@
 #ifdef HAVE_CONFIG_H
 #  include "config.h"
 #endif
-#include <stdio.h>
+#include <string>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <regex>
+#include <ctime>
+#include <csignal>
+
 #include <unistd.h>
 #include <getopt.h>
-#include <stdlib.h>
 #include <sys/types.h>
 #include <sys/stat.h>
 #include <fcntl.h>
-#include <string.h>
-#include <cinttypes>
-#include <string>
-#include <regex>
-#include <sstream>
-#include <time.h>
-#include <signal.h>
 
 #include "etianalyse.hpp"
-#include "dabplussnoop.hpp"
 #include "utils.hpp"
 #include "etiinput.hpp"
-#include "figs.hpp"
-#include "watermarkdecoder.hpp"
-#include "repetitionrate.hpp"
-#include "figalyser.hpp"
 
 using namespace std;
 
@@ -73,6 +67,7 @@ const struct option longopts[] = {
     {"ignore-error",       no_argument,        0, 'e'},
     {"input",              required_argument,  0, 'i'},
     {"input-fic",          required_argument,  0, 'I'},
+    {"extract-mot",        required_argument,  0, 'M'},
     {"num-frames",         required_argument,  0, 'n'},
     {"statistics",         required_argument,  0, 's'},
     {"verbose",            no_argument,        0, 'v'},
@@ -96,7 +91,10 @@ void usage(void)
             "   -v      increase verbosity (can be given more than once)\n"
             "   -d N    write subchannel N into stream-N.dab\n"
             "           (superframes with RS coding)\n"
-            "           if the suchannel contains DAB+ audio will be decoded to stream-N.wav\n"
+            "           if the subchannel contains DAB+ audio, save LOAS AAC as stream-N.aac\n"
+            "   -M N    dump subchannel N and extract MOT packet address 1 into stream-N-mot/\n"
+            "           decode SPI objects to XML; retain .spi originals and assets\n"
+            "           (uncompressed MOT directory/body groups)\n"
             "   -s <filename.yaml>\n"
             "           statistics mode: decode all subchannels and measure audio level, write statistics to file\n"
             "   -n N    stop analysing after N ETI frames\n"
@@ -106,7 +104,9 @@ void usage(void)
             "   -w      decode CRC-DABMUX and ODR-DabMux watermark.\n"
             "   -e      decode frames with SYNC error and decode FIGs with invalid CRC\n"
             "   -F <type>/<ext>\n"
-            "           add FIG type/ext to list of FIGs to display.\n"
+            "           display only FIGs matching type/ext, with frame and FIB context.\n"
+            "           repeat -F to display multiple FIGs, e.g. -F 0/5 -F 0/1.\n"
+            "           ETI frames are still processed; unrelated frame and MSC details are hidden.\n"
             "           if the option is not given, all FIGs are displayed.\n"
             "\n",
 #if defined(GITVERSION)
@@ -119,6 +119,11 @@ void usage(void)
 
 int main(int argc, char *argv[])
 {
+    if (argc == 1) {
+        usage();
+        return 0;
+    }
+
     struct sigaction sa;
     memset( &sa, 0, sizeof(sa) );
     sa.sa_handler = handle_signal;
@@ -134,7 +139,7 @@ int main(int argc, char *argv[])
     eti_analyse_config_t config;
 
     while(ch != -1) {
-        ch = getopt_long(argc, argv, "d:efF:hi:I:n:rRs:vw", longopts, &index);
+        ch = getopt_long(argc, argv, "d:efF:hi:I:M:n:rRs:vw", longopts, &index);
         switch (ch) {
             case 'd':
                 {
@@ -142,6 +147,17 @@ int main(int argc, char *argv[])
                 config.streams_to_decode.emplace(std::piecewise_construct,
                         std::make_tuple(subchid),
                         std::make_tuple(subchid, true)); // dump to file
+                }
+                break;
+            case 'M':
+                {
+                int subchid = atoi(optarg);
+                auto inserted = config.streams_to_decode.emplace(std::piecewise_construct,
+                        std::make_tuple(subchid),
+                        std::make_tuple(subchid, true, true));
+                if (!inserted.second) {
+                    inserted.first->second.enable_mot_extraction();
+                }
                 }
                 break;
             case 'e':

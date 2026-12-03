@@ -76,7 +76,9 @@ he_aac_super_frame(subchannel_index)
 #include <string>
 #include <sstream>
 #include <vector>
+#include <memory>
 #include "faad_decoder.hpp"
+#include "motextractor.hpp"
 
 #pragma once
 
@@ -87,8 +89,8 @@ class DabPlusSnoop {
             m_subchannel_index = subchannel_index;
         }
 
-        void enable_wav_file_output(bool enable) {
-            m_write_to_wav_file = enable;
+        void enable_aac_file_output(bool enable) {
+            m_write_aac_file = enable;
         }
 
         void push(uint8_t* streamdata, size_t streamsize);
@@ -100,7 +102,7 @@ class DabPlusSnoop {
     private:
         /* Data needed for FAAD */
         FaadDecoder m_faad_decoder;
-        bool m_write_to_wav_file = false;
+        bool m_write_aac_file = false;
 
         bool m_ps_flag = false;
         bool m_aac_channel_mode = false;
@@ -112,7 +114,8 @@ class DabPlusSnoop {
 
         bool seek_valid_firecode(void);
         bool decode(void);
-        bool extract_au(std::vector<int> au_start);
+        bool extract_au(const std::vector<uint8_t>& superframe,
+            std::vector<int> au_start);
         bool analyse_au(std::vector<std::vector<uint8_t> >& aus);
 
         unsigned m_subchannel_index = 0;
@@ -123,13 +126,14 @@ class DabPlusSnoop {
 // and calling DabPlusSnoop's decode routine if it's a DAB+ subchannel
 class StreamSnoop {
     public:
-        StreamSnoop(int subchid, bool dump_to_file) :
+        StreamSnoop(int subchid, bool dump_to_file, bool extract_mot = false) :
             dps(),
             m_subchid(subchid),
             m_raw_data_stream_fd(nullptr),
-            m_dump_to_file(dump_to_file) {
+            m_dump_to_file(dump_to_file),
+            m_mot_extractor(extract_mot ? new MotExtractor(subchid) : nullptr) {
                 dps.subchid = subchid;
-                dps.enable_wav_file_output(dump_to_file);
+                dps.enable_aac_file_output(dump_to_file);
             }
         ~StreamSnoop();
         StreamSnoop(StreamSnoop&& other);
@@ -144,6 +148,10 @@ class StreamSnoop {
 
         void push(uint8_t* streamdata, size_t streamsize);
 
+        void disable_audio_decoding() { m_audio_decoding_enabled = false; }
+
+        void enable_mot_extraction();
+
         audio_statistics_t get_audio_statistics(void) const;
 
         int stream_index = -1;
@@ -153,5 +161,7 @@ class StreamSnoop {
         int m_subchid = -1;
         FILE* m_raw_data_stream_fd;
         bool m_dump_to_file;
+        bool m_audio_decoding_enabled = true;
+        std::unique_ptr<MotExtractor> m_mot_extractor;
 };
 
